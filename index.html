@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Voting System</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(120deg,#74ebd5,#9face6);
+    padding:20px;
+    text-align:center;
+}
+
+.box{
+    background:white;
+    padding:20px;
+    max-width:800px;
+    margin:auto;
+    border-radius:12px;
+}
+
+button,input,select{
+    padding:10px;
+    margin:8px;
+    width:90%;
+}
+
+button{
+    background:#6c63ff;
+    color:white;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.hidden{display:none;}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:10px;
+}
+
+.bar{height:25px;margin:5px 0;}
+.brs{background:green;}
+.congress{background:blue;}
+.bjp{background:orange;}
+.nota{background:gray;}
+
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>SMART ONLINE + VOICE VOTING SYSTEM</h2>
+
+<button onclick="showSection('admin')">Admin Panel</button>
+<button onclick="showSection('voter')">Manual Voting</button>
+<button onclick="showSection('voice')">Voice Voting</button>
+<button onclick="showSection('about')">About Us</button>
+
+<!-- ABOUT -->
+<div id="about" class="hidden">
+<h3>About System</h3>
+<p>✔ Manual & Voice Voting</p>
+<p>✔ Prevent Duplicate Voting</p>
+<p>✔ Area Wise Result</p>
+<p>Developed by:VOTEX</p>
+<p>Contact no:9807645321</p>
+<p>Email:Votex@gmail.com</p>
+<button onclick="goHome()">⬅ Back</button>
+</div>
+
+<!-- SUCCESS -->
+<div id="successPage" class="hidden">
+<h2>✅ Vote Successfully Cast</h2>
+<button onclick="goHome()">⬅ Back</button>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hidden">
+<h3>Admin Login</h3>
+<input type="text" id="adminUser" placeholder="Username">
+<input type="password" id="adminPass" placeholder="Password">
+<button onclick="adminLogin()">Login</button>
+
+<div id="adminPanel" class="hidden">
+<button onclick="startElection()">Start Election</button>
+<button onclick="endElection()">End Election</button>
+<p id="adminMsg"></p>
+</div>
+
+<button onclick="goHome()">⬅ Back</button>
+</div>
+
+<!-- MANUAL VOTING -->
+<div id="voter" class="hidden">
+<h3>Manual Voting</h3>
+
+<input type="text" id="voterName" placeholder="Voter Name">
+<input type="text" id="voterId" placeholder="10 Digit Voter ID">
+
+<select id="area">
+<option value="">Select Area</option>
+<option>HYDERABAD</option>
+<option>WARANGAL</option>
+<option>KHAMMAM</option>
+</select>
+
+<table>
+<tr>
+<td><input type="radio" name="candidate" value="0"></td>
+<td><img src="brs.png" width="30"> BRS</td>
+</tr>
+
+<tr>
+<td><input type="radio" name="candidate" value="1"></td>
+<td><img src="congress.png" width="30"> CONGRESS</td>
+</tr>
+
+<tr>
+<td><input type="radio" name="candidate" value="2"></td>
+<td><img src="bjp.png" width="30"> BJP</td>
+</tr>
+
+<tr>
+<td><input type="radio" name="candidate" value="3"></td>
+<td><img src="nota.png" width="30"> NOTA</td>
+</tr></table>
+
+<button onclick="castManualVote()">Vote</button>
+<button onclick="showResults()">Show Results</button>
+
+<p id="voterMsg"></p>
+<button onclick="goHome()">⬅ Back</button>
+</div>
+
+<!-- VOICE VOTING -->
+<div id="voice" class="hidden">
+<h3>Voice Voting</h3>
+
+<input type="text" id="voiceName" placeholder="Voter Name">
+<input type="text" id="voiceId" placeholder="10 Digit Voter ID">
+<select id="voiceArea">
+<option value="">Select Area</option>
+<option>HYDERABAD</option>
+<option>WARANGAL</option>
+<option>KHAMMAM</option>
+</select>
+
+<button onclick="startVoiceVoting()">Start Voice Voting</button>
+<p id="voiceStatus"></p>
+
+<button onclick="goHome()">⬅ Back</button>
+</div>
+
+</div>
+
+<script>
+
+const ADMIN_USERNAME="admin";
+const ADMIN_PASSWORD="12345";
+
+const candidates=["BRS","CONGRESS","BJP","NOTA"];
+let votes=[0,0,0,0];
+let votedUsers=new Set();
+let electionActive=false;
+let electionEnded=false;
+
+let areaVotes={
+"HYDERABAD":[0,0,0,0],
+"WARANGAL":[0,0,0,0],
+"KHAMMAM":[0,0,0,0]
+};
+
+function showSection(s){
+["admin","voter","about","successPage","voice"].forEach(id=>{
+document.getElementById(id).classList.add("hidden");
+});
+document.getElementById(s).classList.remove("hidden");
+}
+
+function goHome(){
+["admin","voter","about","successPage","voice"].forEach(id=>{
+document.getElementById(id).classList.add("hidden");
+});
+}
+
+function adminLogin(){
+if(adminUser.value===ADMIN_USERNAME && adminPass.value===ADMIN_PASSWORD){
+adminPanel.classList.remove("hidden");
+adminMsg.innerHTML="✅ Login Successful";
+}else{
+adminMsg.innerHTML="❌ Wrong Credentials";
+}
+}
+
+function startElection(){
+electionActive=true;
+electionEnded=false;
+adminMsg.innerHTML="🟢 Election Started";
+}
+
+function endElection(){
+electionActive=false;
+electionEnded=true;
+adminMsg.innerHTML="🔴 Election Ended";
+}
+
+function validateCommon(name,id,area){
+if(!electionActive) return "Election not active!";
+if(!/^[A-Za-z ]+$/.test(name)) return "Invalid Name!";
+if(!/^[0-9]{10}$/.test(id)) return "Invalid 10 digit ID!";
+if(!area) return "Select Area!";
+if(votedUsers.has(id)) return "Already Voted!";
+return "OK";
+}
+
+function castManualVote(){
+
+let name=voterName.value;
+let id=voterId.value;
+let area=document.getElementById("area").value;
+let selected=document.querySelector('input[name="candidate"]:checked');
+
+let check=validateCommon(name,id,area);
+if(check!=="OK"){ voterMsg.innerHTML=check; return; }
+
+if(!selected){ voterMsg.innerHTML="Select Candidate!"; return; }
+
+let index=selected.value;
+votes[index]++;
+areaVotes[area][index]++;
+votedUsers.add(id);
+
+showSection("successPage");
+
+voterName.value="";
+voterId.value="";
+document.getElementById("area").value="";
+selected.checked=false;
+}
+
+function speak(text){
+const msg=new SpeechSynthesisUtterance(text);
+window.speechSynthesis.speak(msg);
+}
+
+function startVoiceVoting(){
+
+let name=voiceName.value;
+let id=voiceId.value;
+let area=document.getElementById("voiceArea").value;
+
+let check=validateCommon(name,id,area);
+if(check!=="OK"){ voiceStatus.innerHTML=check; speak(check); return; }
+
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const recognition=new SpeechRecognition();
+recognition.lang="en-US";
+recognition.start();
+
+recognition.onresult=function(event){
+let spoken=event.results[0][0].transcript.toLowerCase();
+voiceStatus.innerHTML="You said: "+spoken;
+
+let index=-1;
+
+if(spoken.includes("brs")) index=0;
+else if(spoken.includes("congress")) index=1;
+else if(spoken.includes("bjp")) index=2;
+else if(spoken.includes("nota")) index=3;
+
+if(index===-1){
+speak("Vote not recognized");
+return;
+}
+
+votes[index]++;
+areaVotes[area][index]++;
+votedUsers.add(id);
+
+speak("Vote Successfully Cast");
+showSection("successPage");
+
+voiceName.value="";
+voiceId.value="";
+document.getElementById("voiceArea").value="";
+};
+
+recognition.onerror=function(){
+speak("Microphone error");
+};
+}
+
+function getWinner(arr){
+let max=Math.max(...arr);
+if(max===0) return "No Votes";
+let winners=[];
+for(let i=0;i<4;i++){
+if(arr[i]===max) winners.push(candidates[i]);
+}
+return winners.length>1?"DRAW ("+winners.join("&")+")":winners[0];
+}
+
+function showResults(){
+if(!electionEnded){
+alert("Results after election ends!");
+return;
+}
+
+let win=window.open("");
+win.document.write("<html><head><title>Results</title></head><body style='font-family:Arial;text-align:center'>");
+
+win.document.write("<h1>📊 ELECTION RESULTS</h1>");
+
+win.document.write("<h2>🏆 Overall Winner: "+getWinner(votes)+"</h2>");
+
+win.document.write("<h3>Total Votes Graph</h3>");
+
+for(let i=0;i<4;i++){
+let width=votes[i]*40;
+win.document.write("<p>"+candidates[i]+" ("+votes[i]+")</p>");
+win.document.write("<div style='background:#ddd;width:60%;margin:auto'>");
+win.document.write("<div style='height:30px;width:"+width+"px;background:"+getColor(i)+"'></div>");
+win.document.write("</div>");
+}
+
+for(let area in areaVotes){
+
+win.document.write("<h2>📍 "+area+" Results</h2>");
+win.document.write("<h3>Winner: "+getWinner(areaVotes[area])+"</h3>");
+
+for(let i=0;i<4;i++){
+let width=areaVotes[area][i]*40;
+win.document.write("<p>"+candidates[i]+" ("+areaVotes[area][i]+")</p>");
+win.document.write("<div style='background:#ddd;width:60%;margin:auto'>");
+win.document.write("<div style='height:30px;width:"+width+"px;background:"+getColor(i)+"'></div>");
+win.document.write("</div>");
+}
+}
+
+win.document.write("</body></html>");
+}
+function getColor(i){
+if(i==0) return "green";
+if(i==1) return "blue";
+if(i==2) return "orange";
+if(i==3) return "gray";
+}
+
+</script>
+
+</body>
+</html>
